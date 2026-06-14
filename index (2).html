@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="EC日報"/>
+  <title>EC日報</title>
+  <style>
+    :root{
+      --bg:#EEF2F7;--card:#fff;--accent:#2563EB;--accent-dk:#1D4ED8;
+      --accent-lt:#EFF6FF;--ok:#16A34A;--ng:#DC2626;
+      --text:#111827;--sub:#6B7280;--bdr:#E5E7EB;
+      --r:14px;--rs:9px;--sh:0 1px 4px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;
+      background:var(--bg);color:var(--text);
+      padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+
+    .hdr{background:var(--accent);color:#fff;
+      padding:calc(44px + env(safe-area-inset-top)) 18px 14px;
+      position:sticky;top:0;z-index:50}
+    .hdr-inner{display:flex;align-items:center;justify-content:space-between}
+    .hdr h1{font-size:17px;font-weight:700;letter-spacing:.04em}
+    .hdr-date{font-size:12px;background:rgba(255,255,255,.2);border-radius:20px;
+      padding:3px 10px;font-weight:500}
+
+    .main{padding:14px;display:flex;flex-direction:column;gap:12px}
+
+    .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+    .card-hd{background:var(--accent-lt);border-bottom:1px solid #DBEAFE;
+      padding:9px 15px;display:flex;align-items:center;gap:7px}
+    .card-hd .ico{font-size:15px}
+    .card-hd h2{font-size:12px;font-weight:700;color:var(--accent);
+      letter-spacing:.07em;text-transform:uppercase}
+    .card-bd{padding:14px 15px;display:flex;flex-direction:column;gap:10px}
+
+    .field{display:flex;flex-direction:column;gap:4px}
+    .field label{font-size:11px;font-weight:600;color:var(--sub);letter-spacing:.05em}
+    select,input[type=date],textarea{
+      width:100%;background:#F9FAFB;border:1.5px solid var(--bdr);
+      border-radius:var(--rs);padding:11px 13px;font-size:16px;
+      font-family:inherit;color:var(--text);
+      -webkit-appearance:none;appearance:none;outline:none;transition:border-color .15s}
+    select:focus,input:focus,textarea:focus{border-color:var(--accent)}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+    textarea{resize:none;min-height:76px}
+
+    .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .nf{display:flex;flex-direction:column;gap:4px}
+    .nf label{font-size:11px;font-weight:600;color:var(--sub);text-align:center;letter-spacing:.03em}
+    .nc{display:flex;align-items:center;border:1.5px solid var(--bdr);
+      border-radius:var(--rs);background:#F9FAFB;overflow:hidden;transition:border-color .15s}
+    .nc:focus-within{border-color:var(--accent)}
+    .nb{background:none;border:none;width:40px;height:46px;font-size:22px;font-weight:300;
+      color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;user-select:none;-webkit-user-select:none}
+    .nb:active{background:rgba(37,99,235,.08)}
+    .nc input{border:none;border-radius:0;background:transparent;text-align:center;
+      font-size:17px;font-weight:700;flex:1;padding:0;height:46px;color:var(--text);
+      -moz-appearance:textfield;outline:none}
+    .nc input::-webkit-inner-spin-button,.nc input::-webkit-outer-spin-button{-webkit-appearance:none}
+
+    .btn-sub{width:100%;background:var(--accent);color:#fff;border:none;
+      border-radius:var(--r);padding:16px;font-size:16px;font-weight:700;
+      cursor:pointer;letter-spacing:.05em;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+      transition:background .15s,transform .1s}
+    .btn-sub:active{background:var(--accent-dk);transform:scale(.98)}
+    .btn-sub:disabled{background:#9CA3AF;cursor:not-allowed;transform:none}
+
+    .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));
+      left:50%;transform:translateX(-50%) translateY(90px);
+      background:#111827;color:#fff;padding:11px 22px;border-radius:24px;
+      font-size:14px;font-weight:600;z-index:999;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.ok{background:var(--ok)}
+    .toast.ng{background:var(--ng)}
+
+    .ov{position:fixed;inset:0;background:rgba(255,255,255,.65);
+      display:flex;align-items:center;justify-content:center;
+      z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+    .ov.on{opacity:1;pointer-events:all}
+    .sp{width:38px;height:38px;border:3px solid var(--bdr);border-top-color:var(--accent);
+      border-radius:50%;animation:spin .65s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .name-loading{background:#F9FAFB;border:1.5px solid var(--bdr);border-radius:var(--rs);
+      padding:11px 13px;font-size:14px;color:var(--sub)}
+  </style>
+</head>
+<body>
+<script>
+  // ★ ここにGAS URLを設定 ★
+  const GAS_URL = "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE";
+</script>
+
+<header class="hdr">
+  <div class="hdr-inner">
+    <h1>📦 EC日報</h1>
+    <span class="hdr-date" id="hdrDate"></span>
+  </div>
+</header>
+
+<main class="main">
+  <!-- 基本情報 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">👤</span><h2>基本情報</h2></div>
+    <div class="card-bd">
+      <div class="field">
+        <label>氏名</label>
+        <div id="nameWrap"><div class="name-loading">読み込み中…</div></div>
+      </div>
+      <div class="field">
+        <label>日付</label>
+        <input type="date" id="date"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- 入荷 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">📥</span><h2>入荷</h2></div>
+    <div class="card-bd">
+      <div class="ngrid">
+        <div class="nf"><label>検品</label><div class="nc">
+          <button class="nb" onclick="adj('kenpin',-1)">－</button>
+          <input type="number" id="kenpin" value="0" min="0"/>
+          <button class="nb" onclick="adj('kenpin',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>梱包</label><div class="nc">
+          <button class="nb" onclick="adj('konpo',-1)">－</button>
+          <input type="number" id="konpo" value="0" min="0"/>
+          <button class="nb" onclick="adj('konpo',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>在庫チェック</label><div class="nc">
+          <button class="nb" onclick="adj('zaiko',-1)">－</button>
+          <input type="number" id="zaiko" value="0" min="0"/>
+          <button class="nb" onclick="adj('zaiko',1)">＋</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登録 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">📝</span><h2>登録</h2></div>
+    <div class="card-bd">
+      <div class="ngrid">
+        <div class="nf"><label>撮影</label><div class="nc">
+          <button class="nb" onclick="adj('satsuei',-1)">－</button>
+          <input type="number" id="satsuei" value="0" min="0"/>
+          <button class="nb" onclick="adj('satsuei',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>データ入力</label><div class="nc">
+          <button class="nb" onclick="adj('data_in',-1)">－</button>
+          <input type="number" id="data_in" value="0" min="0"/>
+          <button class="nb" onclick="adj('data_in',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>Shop登録</label><div class="nc">
+          <button class="nb" onclick="adj('shop_reg',-1)">－</button>
+          <input type="number" id="shop_reg" value="0" min="0"/>
+          <button class="nb" onclick="adj('shop_reg',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>オークション出品</label><div class="nc">
+          <button class="nb" onclick="adj('auc_list',-1)">－</button>
+          <input type="number" id="auc_list" value="0" min="0"/>
+          <button class="nb" onclick="adj('auc_list',1)">＋</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 出荷 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">🚚</span><h2>出荷</h2></div>
+    <div class="card-bd">
+      <div class="ngrid">
+        <div class="nf"><label>伝票作成</label><div class="nc">
+          <button class="nb" onclick="adj('denpyo',-1)">－</button>
+          <input type="number" id="denpyo" value="0" min="0"/>
+          <button class="nb" onclick="adj('denpyo',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>佐川</label><div class="nc">
+          <button class="nb" onclick="adj('sagawa',-1)">－</button>
+          <input type="number" id="sagawa" value="0" min="0"/>
+          <button class="nb" onclick="adj('sagawa',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>Shop出荷</label><div class="nc">
+          <button class="nb" onclick="adj('shop_ship',-1)">－</button>
+          <input type="number" id="shop_ship" value="0" min="0"/>
+          <button class="nb" onclick="adj('shop_ship',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>オークション出荷</label><div class="nc">
+          <button class="nb" onclick="adj('auc_ship',-1)">－</button>
+          <input type="number" id="auc_ship" value="0" min="0"/>
+          <button class="nb" onclick="adj('auc_ship',1)">＋</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 対応 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">💬</span><h2>対応</h2></div>
+    <div class="card-bd">
+      <div class="ngrid">
+        <div class="nf"><label>メール対応</label><div class="nc">
+          <button class="nb" onclick="adj('mail',-1)">－</button>
+          <input type="number" id="mail" value="0" min="0"/>
+          <button class="nb" onclick="adj('mail',1)">＋</button>
+        </div></div>
+        <div class="nf"><label>電話対応</label><div class="nc">
+          <button class="nb" onclick="adj('tel',-1)">－</button>
+          <input type="number" id="tel" value="0" min="0"/>
+          <button class="nb" onclick="adj('tel',1)">＋</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 備考 -->
+  <div class="card">
+    <div class="card-hd"><span class="ico">📋</span><h2>備考</h2></div>
+    <div class="card-bd">
+      <textarea id="memo" placeholder="自由に入力…"></textarea>
+    </div>
+  </div>
+
+  <button class="btn-sub" id="subBtn" onclick="doSubmit()">送信する</button>
+</main>
+
+<div class="ov" id="ov"><div class="sp"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const NUM_IDS=["kenpin","konpo","zaiko","satsuei","data_in","shop_reg",
+               "auc_list","denpyo","sagawa","shop_ship","auc_ship","mail","tel"];
+
+// 今日
+function todays(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+document.getElementById("date").value=todays();
+
+function refreshHdr(){
+  const v=document.getElementById("date").value;
+  if(!v)return;
+  const d=new Date(v+"T00:00:00");
+  const wd=["日","月","火","水","木","金","土"][d.getDay()];
+  document.getElementById("hdrDate").textContent=`${d.getMonth()+1}/${d.getDate()}（${wd}）`;
+}
+document.getElementById("date").addEventListener("change",refreshHdr);
+refreshHdr();
+
+// 社員名を動的ロード
+async function loadNames(){
+  const wrap=document.getElementById("nameWrap");
+  let names=[];
+  if(GAS_URL==="YOUR_GOOGLE_APPS_SCRIPT_URL_HERE"){
+    names=["社員1","社員2","社員3","社員4","社員5"];
+  } else {
+    try{
+      const r=await fetch(GAS_URL+"?action=employees");
+      const d=await r.json();
+      names=(d.employees||[]).filter(n=>n&&n.trim());
+    }catch(e){
+      wrap.innerHTML='<div class="name-loading" style="color:#DC2626">読み込み失敗</div>';
+      return;
+    }
+  }
+  const s=document.createElement("select");
+  s.id="name";
+  const o0=document.createElement("option");
+  o0.value="";o0.textContent="-- 選択してください --";s.appendChild(o0);
+  names.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;s.appendChild(o);});
+  wrap.innerHTML="";wrap.appendChild(s);
+}
+loadNames();
+
+function adj(id,d){
+  const el=document.getElementById(id);
+  el.value=Math.max(0,(parseInt(el.value)||0)+d);
+}
+
+function showToast(msg,type=""){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.className="toast "+type;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add("show")));
+  setTimeout(()=>t.classList.remove("show"),3200);
+}
+
+async function doSubmit(){
+  const nameEl=document.getElementById("name");
+  const name=nameEl?nameEl.value:"";
+  const date=document.getElementById("date").value;
+  if(!name){showToast("⚠️ 氏名を選択してください","ng");return;}
+  if(!date){showToast("⚠️ 日付を入力してください","ng");return;}
+  if(GAS_URL==="YOUR_GOOGLE_APPS_SCRIPT_URL_HERE"){showToast("⚠️ GAS URLが未設定です","ng");return;}
+
+  const payload={
+    action:"submit",
+    日付:date,氏名:name,
+    検品:n("kenpin"),梱包:n("konpo"),在庫チェック:n("zaiko"),
+    撮影:n("satsuei"),データ入力:n("data_in"),Shop登録:n("shop_reg"),オークション出品:n("auc_list"),
+    伝票作成:n("denpyo"),佐川:n("sagawa"),Shop出荷:n("shop_ship"),オークション出荷:n("auc_ship"),
+    メール対応:n("mail"),電話対応:n("tel"),
+    備考:document.getElementById("memo").value.trim(),
+  };
+
+  document.getElementById("ov").classList.add("on");
+  document.getElementById("subBtn").disabled=true;
+
+  try{
+    await fetch(GAS_URL,{method:"POST",mode:"no-cors",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    showToast("✅ 送信完了！","ok");
+    reset();
+  }catch(e){
+    showToast("❌ 送信失敗。ネット接続を確認してください","ng");
+  }finally{
+    document.getElementById("ov").classList.remove("on");
+    document.getElementById("subBtn").disabled=false;
+  }
+}
+
+function n(id){return parseInt(document.getElementById(id).value)||0;}
+
+function reset(){
+  const nameEl=document.getElementById("name");
+  if(nameEl)nameEl.value="";
+  document.getElementById("date").value=todays();
+  refreshHdr();
+  NUM_IDS.forEach(id=>document.getElementById(id).value=0);
+  document.getElementById("memo").value="";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+</script>
+</body>
+</html>
